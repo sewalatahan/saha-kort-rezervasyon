@@ -436,7 +436,7 @@ function App() {
         );
       } else {
         alert(
-          "Tenis Kortu için sadece bugün, yarın için rezervasyon yapılabilir."
+          "Tenis Kortu için yalnızca bugün ve yarın rezervasyon yapılabilir."
         );
       }
       return;
@@ -989,9 +989,10 @@ function App() {
             <li><strong>Bugün ve takip eden iki gün</strong> için rezervasyon yapılabilir.</li>
             <li>Yeni haftanın rezervasyonları <strong>pazartesi günü saat 09.00’da</strong> açılmaktadır.</li>
             <li>Grup başına <strong>günde 1</strong>, <strong>haftada en fazla {SALON_WEEKLY_LIMIT}</strong> rezervasyon yapılabilir.</li>
+            <li>Aynı grup <strong>art arda iki gün</strong> rezervasyon yapamaz.</li>
           </ul>
         ) : (
-          <>Tenis Kortu için yalnızca <strong>bugün ve yarın</strong> rezervasyon yapılabilir.</>
+          <>Tenis Kortu için yalnızca bugün ve yarın rezervasyon yapılabilir.</>
         )}
       </div>
 
