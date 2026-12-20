@@ -32,7 +32,7 @@ BEGIN
   END IF;
 
   normalized_name := regexp_replace(
-    translate(upper(trim(p_full_name)), 'ÇĞİÖŞÜ', 'CGIOSU'),
+    upper(translate(trim(p_full_name), 'ÇĞİÖŞÜçğıöşüi', 'CGIOSUCGIOSUI')),
     '[[:space:]]+', ' ', 'g'
   );
 
@@ -49,12 +49,6 @@ BEGIN
     RETURN 'invalid_court';
   END IF;
 
-  IF p_court_id = 'salon'
-    AND extract(isodow FROM turkey_now) = 1
-    AND turkey_now::time < time '09:00' THEN
-    RETURN 'salon_booking_closed';
-  END IF;
-
   IF p_reservation_date = turkey_today AND p_reservation_time::time <= turkey_now::time THEN
     RETURN 'slot_started';
   END IF;
@@ -69,7 +63,7 @@ BEGIN
     RETURN 'slot_taken';
   END IF;
 
-  IF (p_court_id = 'salon' AND p_reservation_time < '18:00') OR EXISTS (
+  IF (p_court_id = 'salon' AND p_reservation_time::time < time '18:00') OR EXISTS (
     SELECT 1
     FROM public.closed_slots AS c
     WHERE c.court_id = p_court_id
@@ -86,7 +80,7 @@ BEGIN
     AND r.court_id = p_court_id
     AND (
       regexp_replace(
-        translate(upper(trim(coalesce(r.full_name, ''))), 'ÇĞİÖŞÜ', 'CGIOSU'),
+        upper(translate(trim(coalesce(r.full_name, '')), 'ÇĞİÖŞÜçğıöşüi', 'CGIOSUCGIOSUI')),
         '[[:space:]]+', ' ', 'g'
       ) = normalized_name
       OR right(regexp_replace(coalesce(r.phone, ''), '[^0-9]', '', 'g'), 10) = normalized_phone
@@ -119,3 +113,19 @@ $$;
 
 REVOKE ALL ON FUNCTION public.check_reservation_limits(date, text, text, text, text, text)
 FROM PUBLIC, anon, authenticated;
+
+-- Recheck after waiting for other transactions (including the salon organizer lock).
+CREATE OR REPLACE FUNCTION public.reject_started_reservation()
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF NEW.reservation_date::date + NEW.reservation_time::time
+      <= (clock_timestamp() AT TIME ZONE 'Europe/Istanbul') THEN
+    RAISE EXCEPTION USING ERRCODE = 'P6104', MESSAGE = 'slot_started';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.reject_started_reservation() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS reject_started_reservation ON public.reservations;
+CREATE TRIGGER reject_started_reservation AFTER INSERT ON public.reservations
+FOR EACH ROW EXECUTE FUNCTION public.reject_started_reservation();

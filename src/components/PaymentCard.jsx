@@ -21,42 +21,48 @@ function PaymentCard({
 
       {isStudentReservation && (
         <p style={{ fontSize: 14, lineHeight: 1.6 }}>
-          Öğrenci rezervasyonları ücretsizdir. Dekont yerine öğrenci belgesi
-          veya öğrenci kartı fotoğrafı yükleyebilirsiniz.
+          Öğrenci belgenizi veya öğrenci kartı fotoğrafınızı yükleyin.
+          Muafiyet kişiye özeldir. Bir öğrencinin belgesi tüm gruba muafiyet sağlamaz.
+          Ödeme yapmadan önce muafiyet durumunu ve ödenecek tutarı tesisle teyit edin.
         </p>
       )}
 
       <p>
+        {isStudentReservation && "Muafiyet öncesi hesaplanan tutar: "}
         {personCount} kişi x {unitPrice} TL ={" "}
         <strong>{totalPrice} TL</strong>
       </p>
 
-      <p>
-        Lütfen toplam <strong>{totalPrice} TL</strong> tutarı aşağıdaki
-        IBAN'a gönderiniz.
-      </p>
+      {!isStudentReservation && (
+        <>
+          <p>
+            Lütfen toplam <strong>{totalPrice} TL</strong> tutarı aşağıdaki
+            IBAN'a gönderiniz.
+          </p>
 
-      <p>
-        <strong>Alıcı:</strong> {ALICI}
-      </p>
+          <p>
+            <strong>Alıcı:</strong> {ALICI}
+          </p>
 
-      <div
-        style={{
-          background: "#000",
-          padding: 12,
-          borderRadius: 8,
-          fontWeight: "bold",
-          fontSize: 18,
-          letterSpacing: 1,
-          marginBottom: 10,
-        }}
-      >
-        {IBAN}
-      </div>
+          <div
+            style={{
+              background: "#000",
+              padding: 12,
+              borderRadius: 8,
+              fontWeight: "bold",
+              fontSize: 18,
+              letterSpacing: 1,
+              marginBottom: 10,
+            }}
+          >
+            {IBAN}
+          </div>
 
-      <div style={{ marginTop: 12, marginBottom: 12 }}>
-        <button onClick={copyIban}>IBAN Kopyala</button>
-      </div>
+          <div style={{ marginTop: 12, marginBottom: 12 }}>
+            <button onClick={copyIban}>IBAN Kopyala</button>
+          </div>
+        </>
+      )}
 
       <a
         href="/SahaUcret_Tablo.pdf"
@@ -73,13 +79,15 @@ function PaymentCard({
         Tesis Kullanım Şartları ve Ücretlendirme Bilgileri (PDF)
       </a>
 
-      <p style={{ fontSize: 14, lineHeight: 1.6 }}>
-        Banka açıklama kısmına mutlaka:
-        <br />
-        <strong>Ad Soyad + Tesis Adı + Tarih + Saat</strong>
-        <br />
-        bilgilerini yazınız.
-      </p>
+      {!isStudentReservation && (
+        <p style={{ fontSize: 14, lineHeight: 1.6 }}>
+          Banka açıklama kısmına mutlaka:
+          <br />
+          <strong>Ad Soyad + Tesis Adı + Tarih + Saat</strong>
+          <br />
+          bilgilerini yazınız.
+        </p>
+      )}
     </div>
   );
 }

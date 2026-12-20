@@ -18,12 +18,6 @@ export function hasBookingTimeStarted(date, time, bookingTime = getIstanbulBooki
   return Boolean(date && time) && `${date}T${time}` <= bookingTime;
 }
 
-export function isSalonBookingPaused(bookingTime = getIstanbulBookingTime()) {
-  const [date, time = ""] = bookingTime.split("T");
-  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return day === 1 && time < "09:00";
-}
-
 function addDays(dateText, dayCount) {
   const date = new Date(`${dateText}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + dayCount);
@@ -53,13 +47,27 @@ export function getMaxTenisDate(today = getToday()) {
   return addDays(today, 1);
 }
 
-export function isDateAllowed(courtId, dateText, today = getToday()) {
+export function getSalonDateRange(bookingTime = getIstanbulBookingTime()) {
+  const today = bookingTime.slice(0, 10);
+  const week = getWeekRange(today);
+  const mondayLocked = today === week.start && bookingTime.slice(11, 16) < "09:00";
+  const lastDay = addDays(today, 2);
+  return {
+    locked: mondayLocked,
+    start: today,
+    end: lastDay < week.end ? lastDay : week.end,
+  };
+}
+
+export function isDateAllowed(courtId, dateText, bookingTime = getIstanbulBookingTime()) {
+  const today = bookingTime.slice(0, 10);
   if (courtId === "tenis") {
     return dateText >= today && dateText <= getMaxTenisDate(today);
   }
 
   if (courtId === "salon") {
-    return dateText >= today && dateText <= getWeekRange(today).end;
+    const { start, end, locked } = getSalonDateRange(bookingTime);
+    return !locked && dateText >= start && dateText <= end;
   }
 
   return true;

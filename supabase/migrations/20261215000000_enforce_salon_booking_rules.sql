@@ -39,7 +39,7 @@ DECLARE
   booking_date date := NEW.reservation_date::date;
   week_start date := date_trunc('week', booking_date::timestamp)::date;
   organizer_name text := regexp_replace(
-    translate(upper(trim(coalesce(NEW.full_name, ''))), 'ÇĞİÖŞÜ', 'CGIOSU'),
+    upper(translate(trim(coalesce(NEW.full_name, '')), 'ÇĞİÖŞÜçğıöşüi', 'CGIOSUCGIOSUI')),
     '[[:space:]]+', ' ', 'g'
   );
   organizer_phone text := right(regexp_replace(coalesce(NEW.phone, ''), '[^0-9]', '', 'g'), 10);
@@ -71,7 +71,7 @@ BEGIN
       AND greatest(week_start + 6, booking_date + 1)
     AND (
       (organizer_name <> '' AND regexp_replace(
-        translate(upper(trim(coalesce(r.full_name, ''))), 'ÇĞİÖŞÜ', 'CGIOSU'),
+        upper(translate(trim(coalesce(r.full_name, '')), 'ÇĞİÖŞÜçğıöşüi', 'CGIOSUCGIOSUI')),
         '[[:space:]]+', ' ', 'g'
       ) = organizer_name)
       OR (length(organizer_phone) = 10 AND
