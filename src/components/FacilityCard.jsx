@@ -9,16 +9,17 @@ function FacilityCard({
   return (
     <button
       type="button"
+      aria-pressed={isSelected}
       onClick={onClick}
       style={{
-        position: "relative",
+        flexWrap: "wrap",
         minHeight: 120,
-        overflow: "hidden",
+        minWidth: 0,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         gap: 14,
-        padding: "18px 20px",
+        padding: "16px clamp(10px, 3vw, 20px)",
         borderRadius: 10,
         border: isSelected ? "2px solid #1d4ed8" : "1px solid #cbd5e1",
         background: isSelected ? "#eff6ff" : "#ffffff",
@@ -35,7 +36,7 @@ function FacilityCard({
           display: "flex",
           alignItems: "center",
           gap: 12,
-          paddingRight: 96,
+          flex: "1 1 195px",
           minWidth: 0,
         }}
       >
@@ -52,7 +53,7 @@ function FacilityCard({
           {icon}
         </div>
 
-        <div>
+        <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
           <div style={{ fontSize: 18, fontWeight: "bold", lineHeight: 1.2 }}>
             {title}
           </div>
@@ -65,10 +66,7 @@ function FacilityCard({
       {isSelected && (
         <div
           style={{
-            position: "absolute",
-            right: 12,
-            top: "50%",
-            transform: "translateY(-50%)",
+            marginLeft: "auto",
             display: "flex",
             alignItems: "center",
             gap: 8,
