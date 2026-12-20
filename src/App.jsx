@@ -5,9 +5,12 @@ import { hours, IBAN, ALICI } from "./data/courts";
 
 import {
   getToday,
+  getIstanbulBookingTime,
   getWeekRange,
   getMaxTenisDate,
+  hasBookingTimeStarted,
   isDateAllowed,
+  isSalonBookingPaused,
   getTenisDayType,
 } from "./utils/dateRules";
 import { calculatePricing } from "./utils/pricing";
@@ -17,6 +20,16 @@ import FacilityCard from "./components/FacilityCard";
 const normalizeReservationDate = (value) => String(value ?? "").slice(0, 10);
 const normalizeReservationTime = (value) => String(value ?? "").slice(0, 5);
 const normalizeCourtId = (value) => String(value ?? "").trim().toLocaleLowerCase("en-US");
+
+const SALON_MINIMUM_PERSON_COUNT = 6;
+const SALON_WEEKLY_LIMIT = 2;
+const SALON_MINIMUM_MESSAGE =
+  `Çok amaçlı salonu ayırmak için en az ${SALON_MINIMUM_PERSON_COUNT} kişi olmanız gerekiyor.`;
+const salonBookingErrorMessages = {
+  P6101: "Aynı ad soyad veya telefonla günde yalnızca 1 salon rezervasyonu yapılabilir.",
+  P6102: "Aynı ad soyad veya telefonla art arda günlerde salon rezervasyonu yapılamaz.",
+  P6103: `Aynı ad soyad veya telefonla bir haftada en fazla ${SALON_WEEKLY_LIMIT} salon rezervasyonu yapılabilir.`,
+};
 
 const defaultAdminUsers =
   "EBRU.ERDEMIR:ebru.erdemir@saha-kort.local,SEVVAL.ATAHAN:sevval.atahan@saha-kort.local,GUVENLIK:guvenlik@saha-kort.local";
@@ -62,6 +75,28 @@ function App() {
   const [selectedCourt, setSelectedCourt] = useState("tenis");
   const [selectedDate, setSelectedDate] = useState(getToday());
   const [selectedTime, setSelectedTime] = useState("");
+  const [bookingTime, setBookingTime] = useState(getIstanbulBookingTime);
+  const bookingToday = bookingTime.slice(0, 10);
+  const bookingDateRef = useRef(bookingToday);
+  const salonBookingPaused = selectedCourt === "salon" && isSalonBookingPaused(bookingTime);
+
+  useEffect(() => {
+    let timer;
+    function updateBookingTime() {
+      const now = new Date();
+      const nextBookingTime = getIstanbulBookingTime(now);
+      const nextBookingDate = nextBookingTime.slice(0, 10);
+      if (bookingDateRef.current !== nextBookingDate) {
+        bookingDateRef.current = nextBookingDate;
+        setSelectedDate((currentDate) => currentDate < nextBookingDate ? nextBookingDate : currentDate);
+        setSelectedTime("");
+      }
+      setBookingTime(nextBookingTime);
+      timer = window.setTimeout(updateBookingTime, 60_000 - (now.getTime() % 60_000));
+    }
+    updateBookingTime();
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -99,6 +134,7 @@ function App() {
   });
 
   const totalPrice = Number(personCount || 0) * unitPrice;
+  const minimumPersonCount = selectedCourt === "salon" ? SALON_MINIMUM_PERSON_COUNT : 1;
   const isStudentReservation =
     (selectedCourt === "tenis" && tennisCategory === "ogrenci") ||
     (selectedCourt === "salon" && volleyLicense === "ogrenci");
@@ -389,7 +425,7 @@ function App() {
     if (!isDateAllowed(selectedCourt, selectedDate)) {
       if (selectedCourt === "salon") {
         alert(
-          "Çok Amaçlı Salon için sadece içinde bulunulan haftaya rezervasyon yapılabilir."
+          "Çok Amaçlı Salon için bugünden bu haftanın sonuna kadar rezervasyon yapılabilir."
         );
       } else {
         alert(
@@ -399,8 +435,18 @@ function App() {
       return;
     }
 
+    if (salonBookingPaused) {
+      alert("Yeni haftanın salon rezervasyonları Pazartesi saat 09.00'da açılır.");
+      return;
+    }
+
     if (!selectedTime) {
       alert("Lütfen yukarıdaki BOŞ saat kutularından birine tıklayınız. Seçilen saat siyah renkte görünmelidir.");
+      return;
+    }
+    if (hasBookingTimeStarted(selectedDate, selectedTime)) {
+      setSelectedTime("");
+      alert("Bu saat başladı veya geçti. Lütfen ileri bir saat seçiniz.");
       return;
     }
 
@@ -414,8 +460,13 @@ function App() {
       return;
     }
 
-    if (!personCount || Number(personCount) < 1) {
-      alert("Lütfen kişi sayısını giriniz.");
+    const submittedPersonCount = Number(personCount);
+    if (!Number.isInteger(submittedPersonCount) || submittedPersonCount < 1) {
+      alert("Lütfen kişi sayısını pozitif bir tam sayı olarak giriniz.");
+      return;
+    }
+    if (submittedPersonCount < minimumPersonCount) {
+      alert(SALON_MINIMUM_MESSAGE);
       return;
     }
 
@@ -467,7 +518,7 @@ function App() {
         p_reservation_time: selectedTime,
         p_full_name: name,
         p_phone: phone,
-        p_person_count: Number(personCount),
+        p_person_count: submittedPersonCount,
         p_category: selectedCourt === "tenis" ? tennisCategory : volleyLicense,
         p_receipt_url: filePath,
         p_receipt_name: receiptFile.name,
@@ -483,12 +534,17 @@ function App() {
         invalid_reservation: "Rezervasyon bilgileri geçersiz.",
         slot_taken: "Bu saat dolu.",
         slot_closed: "Bu saat kapalı.",
+        slot_started: "Bu saat başladı veya geçti. Lütfen ileri bir saat seçiniz.",
+        salon_booking_closed:
+          "Yeni haftanın salon rezervasyonları Pazartesi saat 09.00'da açılır.",
         reservation_limit:
           "Bu kişi için aynı tesis ve tarihteki rezervasyon sınırına ulaşıldı.",
       };
       if (reservationResult === "slot_taken") {
         setSelectedTime("");
         await loadReservations(adminRole);
+      } else if (reservationResult === "slot_started") {
+        setSelectedTime("");
       }
       alert(resultMessages[reservationResult] || "Rezervasyon oluşturulamadı.");
       return;
@@ -501,6 +557,10 @@ function App() {
         alert(
           "Bu saat az önce başka bir kullanıcı tarafından rezerve edildi. Lütfen başka bir saat seçiniz."
         );
+      } else if (error.code === "23514" && error.message === SALON_MINIMUM_MESSAGE) {
+        alert(SALON_MINIMUM_MESSAGE);
+      } else if (Object.hasOwn(salonBookingErrorMessages, error.code)) {
+        alert(salonBookingErrorMessages[error.code]);
       } else {
         alert("Rezervasyon kaydedilemedi. Lütfen tekrar deneyiniz.");
       }
@@ -512,7 +572,7 @@ function App() {
     setSelectedTime("");
     setName("");
     setPhone("");
-    setPersonCount(1);
+    setPersonCount(selectedCourt === "salon" ? "" : 1);
     setReceiptFile(null);
 
     await loadReservations(adminRole);
@@ -564,6 +624,9 @@ function App() {
 
   function handleCourtChange(e) {
     const newCourt = e.target.value;
+    if (newCourt !== selectedCourt) {
+      setPersonCount(newCourt === "salon" ? "" : 1);
+    }
     setSelectedCourt(newCourt);
     setSelectedTime("");
     if (!isDateAllowed(newCourt, selectedDate)) {
@@ -856,8 +919,8 @@ function App() {
           <input
             type="date"
             value={selectedDate}
-            min={selectedCourt === "tenis" ? getToday() : getWeekRange().start}
-            max={selectedCourt === "tenis" ? getMaxTenisDate() : getWeekRange().end}
+            min={bookingToday}
+            max={selectedCourt === "tenis" ? getMaxTenisDate(bookingToday) : getWeekRange(bookingToday).end}
             onChange={(e) => {
               setSelectedDate(e.target.value);
               setSelectedTime("");
@@ -886,9 +949,15 @@ function App() {
           fontSize: 15,
         }}
       >
-        {selectedCourt === "salon"
-          ? "Çok Amaçlı Salon için sadece bulunduğunuz hafta içinde rezervasyon yapılabilir."
-          : "Tenis Kortu için sadece bugün ve yarın rezervasyon yapılabilir."}
+        {selectedCourt === "salon" ? (
+          <>
+            Çok Amaçlı Salon rezervasyonu için en az {SALON_MINIMUM_PERSON_COUNT} kişi gerekir.
+            Bugünden bu haftanın sonuna (Pazar) kadar rezervasyon yapabilirsiniz.
+            Aynı ad soyad veya telefonla günde 1, haftada en fazla {SALON_WEEKLY_LIMIT} rezervasyon
+            yapılabilir. Art arda günlerde rezervasyon yapılamaz. Yeni haftanın rezervasyonları
+            Pazartesi saat 09.00'da açılır.
+          </>
+        ) : "Tenis Kortu için sadece bugün ve yarın rezervasyon yapılabilir."}
       </div>
 
       <h3 style={{ color: "#0b2f6b", marginBottom: 12 }}>Uygun Saatler</h3>
@@ -903,7 +972,8 @@ function App() {
       >
         {hours.map((hour) => {
           const isReserved = reservedTimes.includes(hour);
-          const isClosed = closedTimes.includes(hour);
+          const hasStarted = hasBookingTimeStarted(selectedDate, hour, bookingTime);
+          const isClosed = !selectedDate || salonBookingPaused || hasStarted || closedTimes.includes(hour);
 
           return (
             <button
@@ -940,7 +1010,7 @@ function App() {
               }}
             >
               <div>{hour}</div>
-              <div>{isClosed ? "KAPALI" : isReserved ? "DOLU" : "BOŞ"}</div>
+              <div>{hasStarted ? "GEÇTİ" : isClosed ? "KAPALI" : isReserved ? "DOLU" : "BOŞ"}</div>
             </button>
           );
         })}
@@ -968,8 +1038,10 @@ function App() {
 
         <input
           type="number"
-          min="1"
+          min={minimumPersonCount}
+          step="1"
           placeholder="Kişi Sayısı"
+          aria-label="Kişi sayısı"
           value={personCount}
           onChange={(e) => setPersonCount(e.target.value)}
           style={{ width: "100%", padding: 10, marginBottom: 10 }}
@@ -1001,7 +1073,7 @@ function App() {
                 checked={volleyLicense === "ogrenci"}
                 onChange={() => setVolleyLicense("ogrenci")}
               />
-              {" "}Öğrenci ücretsiz
+              {" "}Öğrenci
             </label>
           </div>
         )}
@@ -1038,18 +1110,22 @@ function App() {
 
           {isStudentReservation && (
             <p style={{ fontSize: 14, lineHeight: 1.6 }}>
-              Öğrenci rezervasyonları ücretsizdir. Dekont yerine öğrenci belgesi veya öğrenci kartı fotoğrafı yükleyebilirsiniz.
+              Öğrenci belgenizi veya öğrenci kartı fotoğrafınızı yükleyin.
+              Ödeme yapmadan önce muafiyet durumunu ve ödenecek tutarı tesisle teyit edin.
             </p>
           )}
 
           <p>
-            {personCount} kişi x {unitPrice} TL ={" "}
+            {isStudentReservation && "Muafiyet öncesi hesaplanan tutar: "}
+            {Number(personCount || 0)} kişi x {unitPrice} TL ={" "}
             <strong>{totalPrice} TL</strong>
           </p>
 
-          <p>
-            Lütfen toplam <strong>{totalPrice} TL</strong> tutarı aşağıdaki IBAN’a gönderiniz.
-          </p>
+          {!isStudentReservation && (
+            <p>
+              Lütfen toplam <strong>{totalPrice} TL</strong> tutarı aşağıdaki IBAN’a gönderiniz.
+            </p>
+          )}
 
           <p>
             <strong>Alıcı:</strong> {ALICI}

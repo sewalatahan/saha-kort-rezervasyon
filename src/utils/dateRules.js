@@ -1,17 +1,27 @@
-function getIstanbulDate(date = new Date()) {
-  if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return date;
-  }
+const istanbulClock = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Istanbul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Istanbul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
+export function getIstanbulBookingTime(date = new Date()) {
+  const parts = istanbulClock.formatToParts(date);
   const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
+}
 
-  return `${values.year}-${values.month}-${values.day}`;
+export function hasBookingTimeStarted(date, time, bookingTime = getIstanbulBookingTime()) {
+  return Boolean(date && time) && `${date}T${time}` <= bookingTime;
+}
+
+export function isSalonBookingPaused(bookingTime = getIstanbulBookingTime()) {
+  const [date, time = ""] = bookingTime.split("T");
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return day === 1 && time < "09:00";
 }
 
 function addDays(dateText, dayCount) {
@@ -21,11 +31,13 @@ function addDays(dateText, dayCount) {
 }
 
 export function getToday() {
-  return getIstanbulDate();
+  return getIstanbulBookingTime().slice(0, 10);
 }
 
 export function getWeekRange(date = new Date()) {
-  const currentDate = getIstanbulDate(date);
+  const currentDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? date
+    : getIstanbulBookingTime(date).slice(0, 10);
   const current = new Date(`${currentDate}T00:00:00Z`);
   const day = current.getUTCDay();
   const diffToMonday = day === 0 ? -6 : 1 - day;
@@ -37,20 +49,17 @@ export function getWeekRange(date = new Date()) {
   };
 }
 
-export function getMaxTenisDate() {
-  return addDays(getToday(), 1);
+export function getMaxTenisDate(today = getToday()) {
+  return addDays(today, 1);
 }
 
-export function isDateAllowed(courtId, dateText) {
-  const today = getToday();
-
+export function isDateAllowed(courtId, dateText, today = getToday()) {
   if (courtId === "tenis") {
-    return dateText >= today && dateText <= getMaxTenisDate();
+    return dateText >= today && dateText <= getMaxTenisDate(today);
   }
 
   if (courtId === "salon") {
-    const week = getWeekRange();
-    return dateText >= week.start && dateText <= week.end;
+    return dateText >= today && dateText <= getWeekRange(today).end;
   }
 
   return true;
