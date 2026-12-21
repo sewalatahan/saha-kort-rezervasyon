@@ -141,9 +141,20 @@ function App() {
     (selectedCourt === "tenis" && tennisCategory === "ogrenci") ||
     (selectedCourt === "salon" && volleyLicense === "ogrenci");
   useEffect(() => {
-    loadReservations();
-    loadClosedSlots();
-  }, []);
+    const refreshAvailability = () => {
+      loadReservations(adminRole);
+      loadClosedSlots();
+    };
+
+    refreshAvailability();
+    const refreshTimer = window.setInterval(refreshAvailability, 15_000);
+    window.addEventListener("focus", refreshAvailability);
+
+    return () => {
+      window.clearInterval(refreshTimer);
+      window.removeEventListener("focus", refreshAvailability);
+    };
+  }, [adminRole]);
 
   async function loadReservations(role = "") {
     const requestId = ++reservationRequestId.current;
@@ -1009,7 +1020,8 @@ function App() {
         {hours.map((hour) => {
           const isReserved = reservedTimes.includes(hour);
           const hasStarted = hasBookingTimeStarted(selectedDate, hour, bookingTime);
-          const isClosed = !selectedDate || dateUnavailable || hasStarted || closedTimes.includes(hour);
+          const isScheduledClosed = closedTimes.includes(hour);
+          const isClosed = !selectedDate || dateUnavailable || hasStarted || isScheduledClosed;
 
           return (
             <button
@@ -1049,7 +1061,7 @@ function App() {
               }}
             >
               <div>{hour}</div>
-              <div>{hasStarted ? "Geçti" : isClosed ? "KAPALI" : isReserved ? "DOLU" : "BOŞ"}</div>
+              <div>{isReserved ? "DOLU" : isScheduledClosed ? "KAPALI" : hasStarted ? "Geçti" : isClosed ? "KAPALI" : "BOŞ"}</div>
             </button>
           );
         })}
