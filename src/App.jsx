@@ -310,7 +310,7 @@ function App() {
         normalizeCourtId(slot.court_id) === normalizeCourtId(selectedCourt) &&
         normalizeReservationDate(slot.close_date) === selectedDate &&
         hour >= normalizeReservationTime(slot.start_time) &&
-        hour <= normalizeReservationTime(slot.end_time)
+        hour < normalizeReservationTime(slot.end_time)
       );
     });
 
