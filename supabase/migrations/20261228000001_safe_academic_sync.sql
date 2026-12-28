@@ -1,3 +1,12 @@
+-- Allow the Supabase SQL Editor (postgres role) and full-role application sessions to run administrative synchronization.
+CREATE OR REPLACE FUNCTION academic.fn_is_full_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT current_user IN ('postgres', 'supabase_admin') OR coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'full';
+$$;
+
 -- Make the academic sync safe when legacy public data contains duplicate slots.
 CREATE OR REPLACE PROCEDURE academic.sp_sync_from_public_reservations()
 LANGUAGE plpgsql
