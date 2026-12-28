@@ -436,3 +436,20 @@ CREATE POLICY academic_admin_accounts ON academic.admin_accounts
 FOR SELECT TO authenticated USING (academic.fn_is_full_admin());
 
 COMMIT;
+
+
+-- Re-apply least-privilege grants after the schema-wide revokes above.
+GRANT USAGE ON SCHEMA academic TO authenticated;
+GRANT SELECT ON academic.facilities TO anon, authenticated;
+GRANT SELECT ON academic.v_reservation_overview,
+               academic.v_daily_facility_summary,
+               academic.v_revenue_by_facility,
+               academic.v_customer_usage,
+               academic.v_open_slots
+TO authenticated;
+GRANT EXECUTE ON FUNCTION academic.fn_mask_phone(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION academic.fn_reservation_total(uuid),
+                 academic.fn_facility_occupancy(uuid, date, date)
+TO authenticated;
+GRANT EXECUTE ON PROCEDURE academic.sp_sync_from_public_reservations() TO authenticated;
+GRANT EXECUTE ON PROCEDURE academic.sp_approve_reservation(uuid, text) TO authenticated;
