@@ -27,7 +27,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 AS $$
-  SELECT coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'full';
+  SELECT current_user IN ('postgres', 'supabase_admin') OR coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'full';
 $$;
 
 CREATE TABLE IF NOT EXISTS academic.facilities (
