@@ -8,17 +8,15 @@ LANGUAGE sql
 IMMUTABLE
 AS 'SELECT right(regexp_replace(coalesce(p, ''''), ''[^0-9]'', '''', ''g''), 10);';
 
-CREATE OR REPLACE FUNCTION academic.fn_mask_phone(p_phone text)
+CREATE OR REPLACE FUNCTION academic.fn_mask_phone(p text)
 RETURNS text
 LANGUAGE sql
 IMMUTABLE
-AS $$
-  SELECT CASE
-    WHEN length(academic.fn_normalize_phone(p_phone)) < 10 THEN 'Gizli'
-    ELSE left(academic.fn_normalize_phone(p_phone), 3) || '****' ||
-         right(academic.fn_normalize_phone(p_phone), 3)
-  END;
-$$;
+AS 'SELECT CASE
+  WHEN length(academic.fn_normalize_phone(p)) < 10 THEN ''Gizli''
+  ELSE left(academic.fn_normalize_phone(p), 3) || ''****'' ||
+       right(academic.fn_normalize_phone(p), 3)
+END;';
 
 CREATE OR REPLACE FUNCTION academic.fn_is_full_admin()
 RETURNS boolean
