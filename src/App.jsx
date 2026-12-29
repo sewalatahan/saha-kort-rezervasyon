@@ -260,6 +260,11 @@ function App() {
   }
 
   async function createClosedSlot() {
+    if (closeStart >= closeEnd) {
+      alert("Bitiş saati başlangıç saatinden sonra olmalıdır.");
+      return;
+    }
+
     const { error } = await supabase.rpc("create_closed_slot", {
       p_court_id: closeCourt,
       p_close_date: closeDate,
