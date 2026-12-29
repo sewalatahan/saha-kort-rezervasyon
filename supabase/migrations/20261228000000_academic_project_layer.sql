@@ -2,13 +2,13 @@ BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS academic;
 
-CREATE OR REPLACE FUNCTION academic.fn_normalize_phone(p_phone text)
+CREATE OR REPLACE FUNCTION academic.fn_normalize_phone(p text)
 RETURNS text
 LANGUAGE sql
 IMMUTABLE
-AS $$
-  SELECT right(regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g'), 10);
-$$;
+AS $
+  SELECT right(regexp_replace(coalesce(p, ''), '[^0-9]', '', 'g'), 10);
+$;
 
 CREATE OR REPLACE FUNCTION academic.fn_mask_phone(p_phone text)
 RETURNS text
