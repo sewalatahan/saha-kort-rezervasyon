@@ -1,6 +1,7 @@
 BEGIN;
 
-CREATE SCHEMA IF NOT EXISTS academic;
+DROP SCHEMA IF EXISTS academic CASCADE;
+CREATE SCHEMA academic;
 
 CREATE OR REPLACE FUNCTION academic.fn_normalize_phone(p text)
 RETURNS text
