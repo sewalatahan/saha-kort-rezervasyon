@@ -327,6 +327,7 @@ function AdminPanel({
                         {h}
                       </option>
                     ))}
+                    <option value="23:59">24:00 (23.00 saatini kapsar)</option>
                   </select>
                 </label>
 
