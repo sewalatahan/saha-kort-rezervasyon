@@ -358,6 +358,9 @@ BEGIN
 END;
 $$;
 
+-- Eski sürüm prosedür parametre adlarını farklı tutmuş olabilir.
+DROP PROCEDURE IF EXISTS academic.sp_approve_reservation(uuid, text);
+
 CREATE OR REPLACE PROCEDURE academic.sp_approve_reservation(
   p_reservation_id uuid,
   p_actor text DEFAULT NULL
