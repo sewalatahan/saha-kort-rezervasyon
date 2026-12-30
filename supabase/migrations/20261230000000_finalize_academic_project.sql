@@ -6,6 +6,11 @@ BEGIN;
 ALTER TABLE academic.customers
   ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 
+ALTER TABLE academic.reservations
+  ADD COLUMN IF NOT EXISTS receipt_path text,
+  ADD COLUMN IF NOT EXISTS arrived_at timestamptz,
+  ADD COLUMN IF NOT EXISTS approved_at timestamptz;
+
 CREATE OR REPLACE FUNCTION academic.trg_reservation_set_total()
 RETURNS trigger
 LANGUAGE plpgsql
