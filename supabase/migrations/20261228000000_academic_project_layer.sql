@@ -1,7 +1,6 @@
 BEGIN;
 
-DROP SCHEMA IF EXISTS academic CASCADE;
-CREATE SCHEMA academic;
+CREATE SCHEMA IF NOT EXISTS academic;
 
 CREATE OR REPLACE FUNCTION academic.fn_normalize_phone(p text)
 RETURNS text
@@ -416,6 +415,14 @@ ALTER TABLE academic.reservation_payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE academic.reservation_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE academic.reservation_status_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE academic.admin_accounts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS academic_admin_customers ON academic.customers;
+DROP POLICY IF EXISTS academic_admin_reservations ON academic.reservations;
+DROP POLICY IF EXISTS academic_admin_closed_slots ON academic.closed_slots;
+DROP POLICY IF EXISTS academic_admin_payments ON academic.reservation_payments;
+DROP POLICY IF EXISTS academic_admin_documents ON academic.reservation_documents;
+DROP POLICY IF EXISTS academic_admin_history ON academic.reservation_status_history;
+DROP POLICY IF EXISTS academic_admin_accounts ON academic.admin_accounts;
 
 CREATE POLICY academic_admin_customers ON academic.customers
 FOR SELECT TO authenticated USING (academic.fn_is_full_admin());
