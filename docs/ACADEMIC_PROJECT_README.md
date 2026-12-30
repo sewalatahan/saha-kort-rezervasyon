@@ -14,6 +14,7 @@ Bu proje, mevcut saha/kort rezervasyon uygulamasının PostgreSQL ve Supabase ta
 1. Supabase Dashboard > SQL Editor ekranını açın.
 2. `supabase/migrations/20261228000000_academic_project_layer.sql` dosyasının tamamını çalıştırın.
 3. Ardından `supabase/migrations/20261228000001_safe_academic_sync.sql` dosyasını çalıştırın.
+4. `supabase/migrations/20261230000000_finalize_academic_project.sql` dosyasını çalıştırın.
 5. Yönetici rolü olan oturumla aşağıdaki senkronizasyon prosedürünü çalıştırın:
 
 ```sql
