@@ -20,7 +20,7 @@ Bu proje, mevcut saha/kort rezervasyon uygulamasının PostgreSQL ve Supabase ta
 CALL academic.sp_sync_from_public_reservations();
 ```
 
-6. Sonuçları kontrol edin:
+5. Sonuçları kontrol edin:
 
 ```sql
 SELECT * FROM academic.v_reservation_overview;
