@@ -88,4 +88,7 @@ $$;
 GRANT EXECUTE ON FUNCTION academic.fn_sync_from_public_reservations()
   TO authenticated;
 
+-- Bu view kişisel veri içermez; boş saat API’si için anonim okunabilir.
+GRANT SELECT ON academic.v_open_slots TO anon;
+
 COMMIT;
