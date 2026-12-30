@@ -10,8 +10,7 @@ export default async function handler(req, res) {
 
     const url = env.VITE_SUPABASE_URL?.trim();
     const anonKey = env.VITE_SUPABASE_ANON_KEY?.trim();
-    const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-    if (!url || !anonKey || !serviceKey) throw new Error("Supabase server variables are missing");
+    if (!url || !anonKey) throw new Error("Supabase public variables are missing");
 
     const verifier = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await verifier.auth.getUser(token);
@@ -20,8 +19,11 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: "Yalnızca full yönetici çalıştırabilir" });
     }
 
-    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await admin
+    const userClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data, error } = await userClient
       .schema("academic")
       .rpc("fn_sync_from_public_reservations");
 
