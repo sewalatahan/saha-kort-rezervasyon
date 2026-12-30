@@ -3,6 +3,9 @@ BEGIN;
 -- Akademik katmanın eksik kalan otomasyonlarını tamamlar.
 -- Bu dosya ana şemayı silmez; mevcut veriler korunur.
 
+ALTER TABLE academic.customers
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
 CREATE OR REPLACE FUNCTION academic.trg_reservation_set_total()
 RETURNS trigger
 LANGUAGE plpgsql
