@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { courtsSeed, hours } from "../data/courts";
 import { getToday } from "../utils/dateRules";
 import { createNoShowWorkbook, getYesterday, groupNoShows } from "../utils/noShowReport";
+import AcademicReports from "./AcademicReports";
 
 function AdminPanel({
   adminOpen,
@@ -584,6 +585,8 @@ function AdminPanel({
             )}
             </div>
           )}
+
+          <AcademicReports />
 
           <h3 style={{ marginTop: 30 }}>Rezervasyonlar</h3>
 
