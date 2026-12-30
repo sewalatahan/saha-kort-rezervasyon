@@ -231,6 +231,11 @@ CROSS JOIN generate_series(
 ) AS s(slot_time)
 WHERE f.is_active;
 
+-- Eski sürüm farklı giriş parametresi adı kullanmış olabilir.
+-- PostgreSQL input parametre adını CREATE OR REPLACE ile değiştirmeye izin vermez.
+DROP FUNCTION IF EXISTS academic.fn_reservation_total(uuid);
+DROP FUNCTION IF EXISTS academic.fn_facility_occupancy(uuid, date, date);
+
 CREATE OR REPLACE FUNCTION academic.fn_reservation_total(p_reservation_id uuid)
 RETURNS numeric(10,2)
 LANGUAGE sql
