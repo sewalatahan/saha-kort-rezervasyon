@@ -586,7 +586,7 @@ function AdminPanel({
             </div>
           )}
 
-          <AcademicReports />
+          {adminRole === "full" && <AcademicReports />}
 
           <h3 style={{ marginTop: 30 }}>Rezervasyonlar</h3>
 
