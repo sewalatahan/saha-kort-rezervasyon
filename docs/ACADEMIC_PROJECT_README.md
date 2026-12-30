@@ -14,13 +14,13 @@ Bu proje, mevcut saha/kort rezervasyon uygulamasının PostgreSQL ve Supabase ta
 1. Supabase Dashboard > SQL Editor ekranını açın.
 2. `supabase/migrations/20261228000000_academic_project_layer.sql` dosyasının tamamını çalıştırın.
 3. Ardından `supabase/migrations/20261228000001_safe_academic_sync.sql` dosyasını çalıştırın.
-4. Yönetici rolü olan oturumla aşağıdaki senkronizasyon prosedürünü çalıştırın:
+5. Yönetici rolü olan oturumla aşağıdaki senkronizasyon prosedürünü çalıştırın:
 
 ```sql
 CALL academic.sp_sync_from_public_reservations();
 ```
 
-5. Sonuçları kontrol edin:
+6. Sonuçları kontrol edin:
 
 ```sql
 SELECT * FROM academic.v_reservation_overview;
@@ -57,3 +57,8 @@ SELECT * FROM academic.v_open_slots;
 - View sonuçlarından en az iki ekran görüntüsü
 - Stored procedure ve function örnek çağrıları
 - GitHub ve canlı uygulama bağlantıları
+
+
+## Son teslim dokümanı
+
+İster matrisi, API uçları, NoSQL koleksiyonları ve yedekleme/geri yükleme komutları için [`VTYS_TESLIM_KONTROL.md`](./VTYS_TESLIM_KONTROL.md) dosyasına bakın.
